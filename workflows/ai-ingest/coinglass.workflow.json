@@ -1,0 +1,159 @@
+{
+  "site": "coinglass",
+  "goal": "stable liquidation heatmap extraction for repeated long-running scans",
+  "preferred_strategy": "real_page_hooking",
+  "summary": {
+    "best_path": "Use a persistent logged-in browser profile, visit the real heatmap page, inject page-side hooks, intercept fetch/xhr/json-parse, and rewrite liqHeatMap query params when needed.",
+    "avoid_path": "Do not start by rebuilding a raw backend client from guessed endpoints."
+  },
+  "entrypoints": [
+    "https://www.coinglass.com/zh/pro/futures/LiquidationHeatMap?coin={symbol}&type=symbol"
+  ],
+  "browser_requirements": {
+    "persistent_profile": true,
+    "logged_in_profile_preferred": true,
+    "warmup_symbol": "BTC",
+    "headless_supported": true
+  },
+  "capture_points": [
+    {
+      "type": "page_hook",
+      "target": "JSON.parse",
+      "purpose": "capture parsed heatmap-shaped objects"
+    },
+    {
+      "type": "page_hook",
+      "target": "window.fetch",
+      "purpose": "capture raw liqHeatMap response bodies"
+    },
+    {
+      "type": "page_hook",
+      "target": "XMLHttpRequest",
+      "purpose": "capture raw liqHeatMap response bodies when fetch is not used"
+    }
+  ],
+  "page_globals": [
+    "window.__fast_heatmap",
+    "window.__fast_raw"
+  ],
+  "rewrite_strategy": {
+    "type": "request_query_rewrite",
+    "target_match": "liqHeatMap",
+    "fields": [
+      "interval",
+      "limit"
+    ],
+    "note": "Rewrite only the minimal query fields instead of reimplementing the full request chain."
+  },
+  "observed_period_presets": [
+    {
+      "period": "12h",
+      "interval": 5,
+      "limit": 144
+    },
+    {
+      "period": "24h",
+      "interval": 5,
+      "limit": 288
+    },
+    {
+      "period": "48h",
+      "interval": 5,
+      "limit": 576
+    },
+    {
+      "period": "3d",
+      "interval": 15,
+      "limit": 288
+    },
+    {
+      "period": "1w",
+      "interval": 30,
+      "limit": 336
+    }
+  ],
+  "runtime_stability_controls": {
+    "parallel_pages": "required",
+    "batching": "required",
+    "batch_cooldown": "required",
+    "capture_timeout": "required",
+    "hard_timeout": "required",
+    "browser_recycle": "required",
+    "restart_after_consecutive_failures": "required"
+  },
+  "resource_blocking": [
+    "image",
+    "stylesheet",
+    "font",
+    "media",
+    "websocket",
+    "ping",
+    "csp_report",
+    "other"
+  ],
+  "success_signals": [
+    "page hook receives raw liqHeatMap payload",
+    "parsed heatmap object contains price-axis-like and intensity-like arrays",
+    "same flow works across multiple symbols",
+    "same flow works after changing interval/limit"
+  ],
+  "failure_modes": [
+    {
+      "name": "empty_payload",
+      "likely_causes": [
+        "hook injected too late",
+        "page structure changed",
+        "resource blocking too aggressive",
+        "payload shape changed"
+      ],
+      "recovery": [
+        "verify hook runs before page scripts",
+        "temporarily relax resource blocking",
+        "keep both raw body and parsed object capture"
+      ]
+    },
+    {
+      "name": "timeouts",
+      "likely_causes": [
+        "page too slow",
+        "parallelism too high",
+        "target throttling",
+        "browser context aging"
+      ],
+      "recovery": [
+        "lower parallel pages",
+        "increase cooldown",
+        "increase capture timeout",
+        "restart browser context after repeated failures"
+      ]
+    },
+    {
+      "name": "login_or_profile_issue",
+      "likely_causes": [
+        "expired session",
+        "invalid profile",
+        "account conflict"
+      ],
+      "recovery": [
+        "reuse persistent profile",
+        "run warmup check",
+        "confirm page is still in a capturable state before changing capture logic"
+      ]
+    }
+  ],
+  "ai_instructions": [
+    "Preserve the real-page capture chain first.",
+    "Treat hook stability and browser lifecycle as core engineering concerns.",
+    "Do not replace the workflow with guessed raw HTTP requests unless repeated evidence shows that a direct path is both valid and more stable."
+  ],
+  "source_artifacts": [
+    {
+      "type": "production_code",
+      "path": "C:/Users/123/Documents/Codex/2026-05-26/24-k-oi/heatmap-ui-v1/src/heatmap_scanner/coinglass_fast.py"
+    },
+    {
+      "type": "operational_api",
+      "path": "C:/Users/123/Documents/Codex/2026-05-26/24-k-oi/heatmap-ui-v1/src/heatmap_scanner/api.py"
+    }
+  ]
+}

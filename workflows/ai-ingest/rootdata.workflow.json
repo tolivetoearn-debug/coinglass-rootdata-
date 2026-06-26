@@ -1,0 +1,164 @@
+{
+  "site": "rootdata",
+  "goal": "stable extraction of real project and ranking data without mistaking placeholder responses for usable data",
+  "preferred_strategy": "browser_context_cdp_capture",
+  "summary": {
+    "best_path": "Use a real browser session, capture network traffic with CDP, bind page actions to requests, and only replay requests after verifying full request shape and real business payloads.",
+    "avoid_path": "Do not start with raw standalone POST requests to guessed endpoints."
+  },
+  "browser_requirements": {
+    "real_browser_session": true,
+    "network_capture": true,
+    "page_action_mapping": true
+  },
+  "observed_direct_api_failures": [
+    {
+      "endpoint": "pc/data2/currency/list_page",
+      "result": "403"
+    },
+    {
+      "endpoint": "pc/lang/market/plan/token/page",
+      "result": "403"
+    },
+    {
+      "endpoint": "pc/market/token/list",
+      "result": "403"
+    },
+    {
+      "endpoint": "pc/data2/recent_onboarded_projects",
+      "result": "403"
+    },
+    {
+      "endpoint": "pc/data/sc_ser_list_v5",
+      "result": "403"
+    },
+    {
+      "endpoint": "pc/data/test_nw_rank",
+      "result": "403"
+    }
+  ],
+  "observed_browser_context_requests": [
+    "/pc/data2/currency/list_page",
+    "/pc/lang/eval/point_menu_config",
+    "/pc/data/test_nw_rank",
+    "/pc/lang/data/get_kt_event",
+    "/pc/lang/data/main_nw_rank",
+    "/pc/lang/eval/rise_rank",
+    "/pc/lang/data/x_rank_home",
+    "/pc/twitter/entity/latest/following/home/list",
+    "/pc/data2/transparency_rank",
+    "/pc/auth/get_version",
+    "/pc/lang/market/plan/token/page",
+    "/pc/data2/recent_onboarded_projects",
+    "/pc/lang/eval/point_task_list",
+    "/pc/eval/eval_chart_by_time_v2",
+    "/pc/data/ads/list",
+    "/pc/data2/last_one/event_list",
+    "/pc/data2/currency/exchange_rate"
+  ],
+  "response_interpretation_rules": [
+    "HTTP 200 is not enough to treat a request as successful.",
+    "Responses such as data=true or result=1 may still be placeholders and not real business payloads.",
+    "A request must be tied to the triggering page action before it is considered understood."
+  ],
+  "high_value_data_confirmed": [
+    "coreMetrics",
+    "team",
+    "investors",
+    "exchanges",
+    "radarScores",
+    "tagRank",
+    "rdRank",
+    "similarProjects",
+    "onchain",
+    "twitter",
+    "community",
+    "score",
+    "latestEvent"
+  ],
+  "workflow_steps": [
+    {
+      "step": 1,
+      "name": "capture_real_page_network",
+      "detail": "Open the real page and subscribe to network events through CDP or equivalent tooling."
+    },
+    {
+      "step": 2,
+      "name": "bind_actions_to_requests",
+      "detail": "Record which requests appear on home load, search, detail open, ranking views, and tab changes."
+    },
+    {
+      "step": 3,
+      "name": "separate_real_payloads_from_placeholders",
+      "detail": "Keep only requests that return structured business data, not boolean placeholders."
+    },
+    {
+      "step": 4,
+      "name": "attempt_replay_only_after_verification",
+      "detail": "Replay only when endpoint, body shape, request ordering, cookies, headers, origin, and referer are all understood."
+    }
+  ],
+  "failure_modes": [
+    {
+      "name": "403_outside_browser",
+      "likely_causes": [
+        "missing cookies",
+        "missing headers",
+        "missing origin or referer",
+        "request requires browser session context",
+        "request blocked by site controls"
+      ],
+      "recovery": [
+        "return to browser capture",
+        "align request shape with real captured request"
+      ]
+    },
+    {
+      "name": "200_but_placeholder",
+      "likely_causes": [
+        "request body incomplete",
+        "wrong timing",
+        "missing page state"
+      ],
+      "recovery": [
+        "identify triggering page action",
+        "compare replay body against captured body",
+        "look for upstream requests that establish page state"
+      ]
+    },
+    {
+      "name": "500_on_browser_context_guess",
+      "likely_causes": [
+        "body still malformed",
+        "state prerequisites not satisfied"
+      ],
+      "recovery": [
+        "review request order",
+        "inspect surrounding network sequence instead of isolated endpoint names"
+      ]
+    }
+  ],
+  "ai_instructions": [
+    "Keep browser-context capture as the primary truth source.",
+    "Do not declare success based on status code alone.",
+    "Prioritize page-action mapping before building any raw client."
+  ],
+  "source_artifacts": [
+    {
+      "type": "capture_summary",
+      "path": "C:/Users/123/Documents/Codex/rootdata_reverse_tmp/rootdata-cdp-summary.txt"
+    },
+    {
+      "type": "probe_results",
+      "path": "C:/Users/123/Documents/Codex/rootdata_reverse_tmp/rootdata-api-probe-results.json"
+    },
+    {
+      "type": "browser_matrix",
+      "path": "C:/Users/123/Documents/Codex/rootdata_reverse_tmp/rootdata-browser-api-matrix.json"
+    },
+    {
+      "type": "detail_summary",
+      "path": "C:/Users/123/Documents/Codex/rootdata_reverse_tmp/rootdata-detail-summary.json"
+    }
+  ]
+}
